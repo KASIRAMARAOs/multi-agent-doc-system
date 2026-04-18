@@ -1,0 +1,117 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: aidocs_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: aidocs
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - aidocs_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: aidocs_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - aidocs_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aidocs_api
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/aidocs
+      DATABASE_SYNC_URL: postgresql://postgres:postgres@db:5432/aidocs
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      UPLOAD_DIR: /tmp/uploads
+      MAX_FILE_SIZE_MB: 20
+    volumes:
+      - uploads:/tmp/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - aidocs_net
+    ports:
+      - "8000:8000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: aidocs_worker
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/aidocs
+      DATABASE_SYNC_URL: postgresql://postgres:postgres@db:5432/aidocs
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      UPLOAD_DIR: /tmp/uploads
+    volumes:
+      - uploads:/tmp/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - aidocs_net
+
+  flower:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: aidocs_flower
+    restart: unless-stopped
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    command: >
+      celery -A app.core.celery_app.celery_app flower
+      --port=5555
+      --basic_auth=admin:admin
+    depends_on:
+      - redis
+    networks:
+      - aidocs_net
+    ports:
+      - "5555:5555"
+
+volumes:
+  pg_data:
+  redis_data:
+  uploads:
+
+networks:
+  aidocs_net:
+    driver: bridge

@@ -1,0 +1,28 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+RUN mkdir -p /tmp/uploads
+
+RUN useradd -m -u 1001 appuser && \
+    chown -R appuser:appuser /app && \
+    chown -R appuser:appuser /tmp/uploads
+
+USER appuser
+
+CMD ["celery", "-A", "app.core.celery_app.celery_app", "worker", \
+     "--loglevel=info", \
+     "--concurrency=2", \
+     "--queues=documents", \
+     "--hostname=ai-worker@%h", \
+     "--max-tasks-per-child=20"]
