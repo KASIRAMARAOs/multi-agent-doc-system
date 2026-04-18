@@ -1,214 +1,241 @@
-# Multi-Agent AI Document System
+# 🤖 Multi-Agent AI Document Processing System
 
-A production-grade multi-agent AI pipeline that processes documents through three specialized agents — Summarizer, Q&A, and Insights — powered by OpenAI and orchestrated via Celery.
+A production-grade distributed AI pipeline that processes documents using multiple specialized agents (Summarizer, Q&A, Insights) with asynchronous execution, parallel processing, and scalable backend architecture.
 
-## Features
+---
 
-- **3 Specialized AI Agents** running in a coordinated pipeline
-- **Async Processing** — upload returns immediately, agents run in background via Celery
-- **Multi-format Support** — PDF, DOCX, TXT, Markdown, RST
-- **Real-time Q&A** — ask any question about a processed document (sync + async)
-- **Deep Analytics** — entities, sentiment, risks, opportunities, recommendations
-- **Token & Cost Tracking** — per-agent usage and USD cost estimation
-- **Parallel Agent Execution** — Q&A and Insights agents run simultaneously
-- **Flower Dashboard** — live Celery worker monitoring
+## 💡 Key Highlights
 
-## Tech Stack
+* 🧠 Designed a modular multi-agent AI architecture
+* ⚡ Asynchronous processing using Celery + Redis
+* 🔄 Parallel execution of AI agents for performance optimization
+* 📊 Advanced document analysis (sentiment, risks, insights, entities)
+* 💰 Token usage tracking with cost estimation
+* 🏗 Built as a production-style distributed backend system
 
-| Component | Technology |
-|---|---|
-| API | Python 3.11, FastAPI, Uvicorn |
-| AI | OpenAI GPT-4o-mini (configurable) |
-| Task Queue | Celery 5 |
-| Broker/Backend | Redis |
-| Database | PostgreSQL 15, SQLAlchemy 2 (async) |
-| Doc Parsing | pypdf, python-docx, chardet |
-| Containerization | Docker, Docker Compose |
+---
 
-## Agent Pipeline
+## 🚀 Features
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Document Upload                       │
-└─────────────────────────┬───────────────────────────────┘
-                          │
-                          ▼
-                  ┌───────────────┐
-                  │  Celery Task  │  Phase 1: Parse
-                  │  (parse file) │  PDF/DOCX/TXT → raw text
-                  └───────┬───────┘
-                          │
-                          ▼
-                  ┌───────────────┐
-                  │  Summarizer   │  Phase 2: Always runs first
-                  │    Agent      │  → executive summary, key points,
-                  └───────┬───────┘    topics, tone, reading time
-                          │
-              ┌───────────┴───────────┐
-              │   (parallel threads)  │
-              ▼                       ▼
-      ┌──────────────┐      ┌──────────────────┐
-      │   Q&A Agent  │      │  Insights Agent  │
-      │              │      │                  │
-      │ Auto Q&A     │      │ Entities, risks, │
-      │ pairs from   │      │ opportunities,   │
-      │ document     │      │ sentiment, action│
-      └──────┬───────┘      └────────┬─────────┘
-             │                       │
-             └───────────┬───────────┘
-                         │
-                         ▼
-              ┌─────────────────────┐
-              │  Results stored in  │
-              │    PostgreSQL       │
-              └─────────────────────┘
+* **Multi-Agent Pipeline** — Summarizer → Q&A + Insights
+* **Async Processing** — Immediate response with background execution
+* **Parallel Agent Execution** — Improves throughput and latency
+* **Multi-format Support** — PDF, DOCX, TXT, Markdown, RST
+* **Real-time Q&A** — Query processed documents
+* **Deep Insights Engine** — sentiment, risks, opportunities, actions
+* **Token & Cost Tracking** — per-request usage
+* **Scalable Architecture** — queue-based distributed processing
+* **Monitoring Dashboard** — Celery Flower integration
+
+---
+
+## 🛠 Tech Stack
+
+| Layer            | Technology                    |
+| ---------------- | ----------------------------- |
+| Backend API      | FastAPI, Uvicorn              |
+| AI               | OpenAI GPT (configurable)     |
+| Task Queue       | Celery                        |
+| Broker           | Redis                         |
+| Database         | PostgreSQL (SQLAlchemy async) |
+| Document Parsing | pypdf, python-docx            |
+| DevOps           | Docker, Docker Compose        |
+
+---
+
+## 🧠 System Architecture
+
+```id="arch1"
+Client → FastAPI → Celery Queue → Worker Pool → AI Agents → PostgreSQL
 ```
 
-### Agent Details
+### 🔄 Flow Overview
 
-#### Agent 1: Summarizer
-- Executive summary (2-3 sentences)
-- 5-10 key points
-- Main topics/themes
-- Document type detection
-- Estimated reading time
-- Tone and target audience analysis
+1. Client uploads document
+2. FastAPI validates and stores metadata
+3. Celery task is triggered
+4. Worker parses document → extracts text
+5. Summarizer agent runs first
+6. Q&A and Insights agents run in parallel
+7. Results are aggregated and stored
+8. Client retrieves processed output
 
-#### Agent 2: Q&A
-- Auto-generates 8 Q&A pairs covering key information
-- Answers user-provided questions in real-time
-- Confidence scoring per answer
-- Source quote extraction
+---
 
-#### Agent 3: Insights
-- Key insights with importance ranking (high/medium/low)
-- Sentiment analysis (-1.0 to +1.0 score)
-- Action items and recommendations
-- Risk assessment with severity and mitigation
-- Opportunities identification
-- Named entity extraction (people, orgs, locations, dates, numbers, technologies)
-- Critical evaluation (strengths, weaknesses, gaps)
+## 🔄 Multi-Agent Processing Pipeline
 
-## Setup
+```id="pipeline"
+┌─────────────────────────────────────────────┐
+│              Document Upload                │
+└──────────────────────┬──────────────────────┘
+                       │
+                       ▼
+              ┌──────────────────┐
+              │  Celery Worker   │
+              │  (Parse Stage)   │
+              └─────────┬────────┘
+                        │
+                        ▼
+              ┌──────────────────┐
+              │  Summarizer      │
+              │  Agent           │
+              └─────────┬────────┘
+                        │
+        ┌───────────────┴───────────────┐
+        ▼                               ▼
+┌──────────────┐              ┌──────────────────┐
+│  Q&A Agent   │              │  Insights Agent  │
+│              │              │                  │
+│ Generate Q&A │              │ Risks, sentiment │
+│ Answer queries│             │ entities, actions│
+└──────┬───────┘              └────────┬─────────┘
+       │                              │
+       └──────────────┬───────────────┘
+                      ▼
+           ┌──────────────────────┐
+           │ PostgreSQL Database  │
+           │ (Results storage)    │
+           └──────────────────────┘
+```
 
-### Prerequisites
-- Docker & Docker Compose
-- OpenAI API key
+---
 
-### Quick Start
+## 🧠 Agent Responsibilities
 
-```bash
-git clone <repo>
-cd project4-ai-document-system
+### 🧾 Summarizer Agent
 
-# Set your OpenAI key
-export OPENAI_API_KEY=sk-your-key-here
+* Executive summary
+* Key points extraction
+* Topic classification
+* Reading time estimation
+* Tone & audience detection
 
-# Start all services
+---
+
+### ❓ Q&A Agent
+
+* Auto-generates Q&A pairs
+* Answers user queries dynamically
+* Confidence scoring
+* Source quote extraction
+
+---
+
+### 📊 Insights Agent
+
+* Sentiment analysis (-1 to +1 score)
+* Risk detection with severity levels
+* Opportunity identification
+* Actionable recommendations
+* Named entity extraction
+* Critical evaluation (strengths, gaps)
+
+---
+
+## ⚙️ Setup Instructions
+
+### 🔧 Prerequisites
+
+* Docker & Docker Compose
+* OpenAI API key
+
+---
+
+### 🚀 Quick Start (Docker)
+
+```bash id="setup1"
+git clone https://github.com/KASIRAMARAOs/multi-agent-doc-system.git
+cd multi-agent-doc-system
+
+export OPENAI_API_KEY=your_api_key
+
 docker-compose up --build
-
-# API:    http://localhost:8000
-# Docs:   http://localhost:8000/docs
-# Flower: http://localhost:5555 (admin:admin)
 ```
 
-### Local Development
+---
 
-```bash
+### 💻 Local Development
+
+```bash id="setup2"
 docker-compose up db redis -d
 
-python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env
-# Edit .env: set OPENAI_API_KEY, use localhost for DB/Redis
-
-# Run API
 uvicorn app.main:app --reload --port 8000
 
-# Run Celery worker (new terminal)
-celery -A app.core.celery_app.celery_app worker \
+celery -A app.core.celery_app worker \
   --loglevel=info --queues=documents --concurrency=2
 ```
 
-## API Reference
+---
 
-```
-POST  /api/v1/documents/upload              Upload document for processing
-GET   /api/v1/documents                     List all documents
-GET   /api/v1/documents/{id}                Get document + all agent results
-GET   /api/v1/documents/{id}/results/{agent} Get specific agent result
-                                             agent: summarizer | qa | insights
+## 🔌 API Endpoints
 
-POST  /api/v1/documents/{id}/ask            Ask question (sync, ~3-5s)
-POST  /api/v1/documents/{id}/ask-async      Ask question (async, returns task_id)
-GET   /api/v1/documents/{id}/qa-history     All Q&A interactions for document
+### Document APIs
 
-GET   /api/v1/tasks/{task_id}               Poll Celery task status
-
-GET   /api/v1/health                        Health check
-GET   /api/v1/stats                         Processing statistics
+```id="api1"
+POST   /api/v1/documents/upload
+GET    /api/v1/documents
+GET    /api/v1/documents/{id}
+GET    /api/v1/documents/{id}/results/{agent}
 ```
 
-### Upload a Document
+---
 
-```bash
-curl -X POST http://localhost:8000/api/v1/documents/upload \
-  -F "file=@report.pdf" \
-  -F "tags=quarterly,finance"
+### Q&A APIs
 
-# Response (202):
-# {
-#   "id": "uuid",
-#   "status": "uploaded",
-#   "celery_task_id": "...",
-#   "message": "Document uploaded. AI processing started..."
-# }
+```id="api2"
+POST   /api/v1/documents/{id}/ask
+POST   /api/v1/documents/{id}/ask-async
+GET    /api/v1/documents/{id}/qa-history
 ```
 
-### Poll for Results
+---
 
-```bash
-# Poll until status = "completed"
-curl http://localhost:8000/api/v1/documents/{id}
+### Task & Health
 
-# Get just the summary
-curl http://localhost:8000/api/v1/documents/{id}/results/summarizer
-
-# Get insights
-curl http://localhost:8000/api/v1/documents/{id}/results/insights
+```id="api3"
+GET    /api/v1/tasks/{task_id}
+GET    /api/v1/health
+GET    /api/v1/stats
 ```
 
-### Ask a Question
+---
 
-```bash
-curl -X POST http://localhost:8000/api/v1/documents/{id}/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What are the main risks identified in this document?"}'
+## 🔄 Asynchronous Processing Model
 
-# Response:
-# {
-#   "answer": "The document identifies three main risks...",
-#   "confidence": 0.92,
-#   "source_quotes": ["relevant quote from document"],
-#   "is_answerable": true
-# }
-```
+* API responds immediately after upload
+* Tasks are processed via Celery workers
+* Results are stored asynchronously
+* Client polls or fetches results
 
-## Environment Variables
+---
 
-| Variable | Description | Default |
-|---|---|---|
-| `OPENAI_API_KEY` | OpenAI API key (**required**) | — |
-| `OPENAI_MODEL` | Model to use | `gpt-4o-mini` |
-| `OPENAI_MAX_TOKENS` | Max tokens per agent call | `2000` |
-| `DATABASE_URL` | Async PostgreSQL DSN | — |
-| `CELERY_BROKER_URL` | Redis broker | — |
-| `MAX_FILE_SIZE_MB` | Max upload size | `20` |
-| `CHUNK_SIZE` | Text chunk size for LLM | `3000` |
+## 💰 Cost Estimation
 
-## Cost Estimation
+* Avg document (5 pages): ~$0.003–0.01
+* Per Q&A query: ~$0.001
 
-With `gpt-4o-mini` (~$0.00015/1K input tokens):
-- Average document (5 pages): ~$0.003–0.01 per full pipeline run
-- Q&A question: ~$0.001 per question
+---
+
+## 📈 Scalability Considerations
+
+* Horizontal scaling using multiple Celery workers
+* Redis-based queue for load distribution
+* Parallel agent execution reduces latency
+* Stateless API layer enables scaling
+
+---
+
+## 📌 Future Improvements
+
+* Web dashboard for visualization
+* Streaming AI responses
+* Multi-model support
+* Advanced orchestration strategies
+
+---
+
+## 👨‍💻 Author
+
+**Kasi Sripalasetty**
